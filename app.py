@@ -146,6 +146,13 @@ def read_clipboard(attempts: int = 3, delay: float = 0.05):
     return None
 
 
+def unescape_text(texto: str) -> str:
+    """Permite expressar quebras de linha como '\\n' literal, já que não dá
+    para pressionar Enter de verdade no meio de um comando em andamento
+    (Enter cancela a captura)."""
+    return texto.replace("\\n", "\n")
+
+
 def clipboard_parts(expected_count: int):
     """Lê a área de transferência e tenta separar em N campos por vírgula.
     Usado para colar dados (Ctrl+C/Ctrl+V) que o hook de teclado nunca vê,
@@ -314,6 +321,7 @@ def resolve_command(raw: str, double_space: bool = False):
                 if pasted is None:
                     return None
                 gatilho, texto = pasted
+                texto = unescape_text(texto)
                 novo_comando = command_prefix() + gatilho
                 config.setdefault("commands", []).append(
                     {"command": novo_comando, "type": "text", "text": texto}
@@ -331,7 +339,7 @@ def resolve_command(raw: str, double_space: bool = False):
 
             gatilho, texto = parameter.split(",", 1)
             gatilho = gatilho.strip()
-            texto = texto.strip()
+            texto = unescape_text(texto.strip())
             if not gatilho or not texto:
                 return None
 
@@ -351,6 +359,7 @@ def resolve_command(raw: str, double_space: bool = False):
                 if pasted is None:
                     return None
                 gatilho, texto = pasted
+                texto = unescape_text(texto)
                 alvo, alvo_item = find_command_item(gatilho)
                 if alvo_item is None:
                     return f"Comando '{alvo}' não encontrado."
@@ -370,7 +379,7 @@ def resolve_command(raw: str, double_space: bool = False):
 
             gatilho, texto = parameter.split(",", 1)
             gatilho = gatilho.strip()
-            texto = texto.strip()
+            texto = unescape_text(texto.strip())
             if not gatilho or not texto:
                 return None
 
@@ -505,8 +514,13 @@ def handle_character(char: str):
         # só esse caractere de controle. Lemos a área de transferência agora
         # e usamos o texto real, como se tivesse sido digitado.
         pasted = read_clipboard()
-        if pasted:
-            char = pasted
+        if not pasted:
+            return
+        char = pasted
+    elif len(char) == 1 and ord(char) < 32:
+        # Outros atalhos com Ctrl (Ctrl+C, Ctrl+A, Ctrl+X, etc.) geram
+        # caracteres de controle que não fazem sentido como texto digitado.
+        return
 
     max_len = int(settings().get("max_command_length", 250))
     buffer += char
@@ -647,7 +661,7 @@ def main():
 
     prefix = command_prefix()
     log(f"Executando. Digite um comando iniciado por '{prefix}' e finalize com ESPAÇO.")
-    log(f"Exemplos: {prefix}tard<espaço> | {prefix}cliente bluepex<espaço>")
+    log(f"Exemplos: {prefix}tarde<espaço> | {prefix}cliente empresa teste<espaço>")
     log("Pressione Ctrl+C neste terminal para encerrar.")
 
     try:

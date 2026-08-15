@@ -63,7 +63,7 @@ Busca um cliente já cadastrado e cola os dados dele.
 Digite:
 
 ```text
-;cliente <nome do cliente> 
+;cliente <nome, código ou parte deles> 
 ```
 
 Exemplo:
@@ -80,30 +80,20 @@ Código: 002
 CNPJ: 98.765.432/0001-10
 ```
 
-O nome pode ter espaços (ex.: "empresa teste"); o comando reconhece o cliente completo antes de expandir.
+**Busca parcial:** não precisa digitar o nome inteiro nem idêntico. Também dá pra buscar por **código**. Ex.: `;cliente empresa `, `;cliente teste ` ou `;cliente 002 ` encontram o mesmo cliente acima. O comando dispara automaticamente assim que o texto digitado identifica **exatamente um** cliente; se bater em mais de um, ele espera você digitar mais para desempatar.
 
-**Busca parcial:** não precisa digitar o nome inteiro nem idêntico. Também dá pra buscar por **código**. Alguns exemplos, todos encontrando o mesmo cliente:
-
-```text
-;cliente drog 
-;cliente sidney 
-;cliente 1191-03550 
-```
-
-Isso funciona porque o programa procura o texto digitado como parte do nome, da chave ou do código — só dispara automaticamente se houver **exatamente um** cliente correspondente; se mais de um bater com o mesmo pedaço de texto, ele espera você digitar mais para desempatar.
-
-**Acentos:** a busca ignora acentos dos dois lados (`escritorio` encontra "Escritório") e tolera aquele problema comum de teclado em que o acento sai "solto" (ex.: `escrit´orio`, com o `´` separado do `o`) em vez de compor a letra acentuada.
+**Acentos:** a busca ignora acentos dos dois lados e tolera o problema comum de teclado em que o acento sai "solto" (ex.: `escrit´orio` em vez de compor `escritório`).
 
 ---
 
-## `;att-cliente`
+## `;editar-cliente`
 
 **Tipo:** consulta (lookup) — igual ao `;cliente`, usado para abrir os dados de um cliente **antes de editar**
 
-Funciona exatamente como `;cliente`. Use este quando a intenção for corrigir/atualizar o cliente em seguida (veja o fluxo de atualização abaixo).
+Funciona exatamente como `;cliente` (mesma busca parcial, mesma tolerância a acento). Use este quando a intenção for corrigir/atualizar o cliente em seguida (veja o fluxo do `;salvar-cliente` abaixo).
 
 ```text
-;att-cliente <nome do cliente> 
+;editar-cliente <nome, código ou parte deles> 
 ```
 
 ---
@@ -116,7 +106,7 @@ Não recebe parâmetros digitados — ele lê o que estiver **copiado** (Ctrl+C)
 
 **Fluxo completo para atualizar um cliente:**
 
-1. `;att-cliente <nome> ` → cola o modelo (`Cliente:` / `Código:` / `CNPJ:`) no campo onde você está digitando.
+1. `;editar-cliente <nome> ` → cola o modelo (`Cliente:` / `Código:` / `CNPJ:`) no campo onde você está digitando.
 2. Edite o texto colado diretamente ali (corrija o CNPJ, o nome, o código, etc).
 3. Selecione o bloco editado e copie (**Ctrl+C**).
 4. Digite:
@@ -140,6 +130,8 @@ Esses três comandos aceitam os dados de três formas:
 **C) Tudo digitado.** Digite os mesmos campos na mesma linha do comando, sem colar nada, e finalize com **dois espaços seguidos**. Se a área de transferência não tiver nada no formato esperado, o programa cai automaticamente nesse modo.
 
 > **Nota técnica:** quando você usa Ctrl+V, o Windows insere o conteúdo colado diretamente no aplicativo — o teclado físico não participa disso, e o hook global de teclado (como este programa enxerga o que você digita) só veria as teclas `Ctrl` e `V`, nunca o conteúdo colado em si. Por isso o programa trata especificamente o Ctrl+V: ao detectá-lo, ele busca o texto real da área de transferência naquele instante e usa como se tivesse sido digitado.
+
+> **Para abandonar um comando no meio (colado ou digitado):** digite o prefixo (`;`) de novo a qualquer momento — o buffer atual é descartado e uma nova captura começa. `Esc` e `Enter` também cancelam.
 
 ---
 
@@ -181,7 +173,7 @@ Cliente adicionado: 1191-03550 - Drogarias Guarulhos - Loja 05 - CNPJ: 28.024.98
 
 O nome pode conter hífens (ex.: "Drogarias Guarulhos - Loja 05") — o programa reconhece o código antes do primeiro `-` e o CNPJ depois do rótulo `CNPJ:`, então tudo que sobra no meio vira o nome.
 
-**Importante:** esse formato vale só para **cadastrar**. Ao **consultar** (`;cliente`/`;att-cliente`), o resultado continua no formato Nome/Código/CNPJ de sempre:
+**Importante:** esse formato vale só para **cadastrar**. Ao **consultar** (`;cliente`/`;editar-cliente`), o resultado continua no formato Nome/Código/CNPJ de sempre:
 
 ```text
 Cliente: Drogarias Guarulhos - Loja 05
@@ -189,7 +181,7 @@ Código: 1191-03550
 CNPJ: 28.024.984/0002-40
 ```
 
-E o registro fica disponível para consultas futuras via `;cliente alpha ltda `.
+E o registro fica disponível para consultas futuras via `;cliente drogarias ` (ou `;cliente 1191-03550 `, ou qualquer trecho que identifique só esse cliente).
 
 ---
 
@@ -197,7 +189,7 @@ E o registro fica disponível para consultas futuras via `;cliente alpha ltda `.
 
 **Tipo:** criar comando de texto novo
 
-Cria um novo comando de texto fixo (como `;tarde`, `;dia`, etc.), sem precisar editar o `config.json` manualmente.
+Cria um novo comando de texto fixo (como `;tarde`, `;dia`, `;despedida`), sem precisar editar o `config.json` manualmente.
 
 **Colado:** copie `gatilho, texto do comando` e digite:
 
@@ -272,8 +264,8 @@ Comando ';cliente' não pode ser editado por aqui (tipo 'lookup').
 | Comando | O que faz | Colado | Digitado |
 |---|---|---|---|
 | `;tarde`, `;dia`, `;despedida` | texto fixo | — | 1 espaço |
-| `;cliente <nome>` | consulta dados do cliente | — | 1 espaço |
-| `;att-cliente <nome>` | consulta dados do cliente (para editar) | — | 1 espaço |
+| `;cliente <nome/código>` | consulta dados do cliente (busca parcial) | — | 1 espaço |
+| `;editar-cliente <nome/código>` | consulta dados do cliente (para editar) | — | 1 espaço |
 | `;salvar-cliente` | salva a edição copiada (Ctrl+C) | 1 espaço (sempre via clipboard) | — |
 | `;novo-cliente` | cria cliente novo | copie `código - nome - CNPJ: cnpj` + 1 espaço | `<código> - <nome> - CNPJ: <cnpj>` + 2 espaços |
 | `;novo-comando` | cria comando novo | copie `gatilho, texto` + 1 espaço | `<gatilho>, <texto>` + 2 espaços |

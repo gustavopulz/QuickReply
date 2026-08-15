@@ -2,17 +2,19 @@
 
 Expansor de comandos de texto local para Windows e Linux.
 
-Ele monitora apenas sequências iniciadas pelo prefixo configurado (por padrão `/`, veja `command_prefix` em `config.json`). O conteúdo normal digitado pelo usuário não é armazenado em arquivo.
+Ele monitora apenas sequências iniciadas pelo prefixo configurado (por padrão `;`, veja `command_prefix` em `config.json`). O conteúdo normal digitado pelo usuário não é armazenado em arquivo.
+
+Para a lista completa de comandos disponíveis e como usar cada um, veja **[COMANDOS.md](COMANDOS.md)**.
 
 ## Exemplos
 
 Digite no Firefox, Chrome, Edge, VS Code, Teams, Discord ou outro programa:
 
 ```text
-/tard 
+;tarde 
 ```
 
-Ao pressionar **espaço** depois de `/tard`, o texto é substituído por:
+Ao pressionar **espaço** depois de `;tarde`, o texto é substituído por:
 
 ```text
 Boa tarde! Tudo bem?
@@ -21,18 +23,18 @@ Boa tarde! Tudo bem?
 Outro exemplo:
 
 ```text
-/cliente bluepex 
+;cliente empresa teste 
 ```
 
 Resultado:
 
 ```text
-Cliente: BluePex
-Código: 001
-CNPJ: 12.345.678/0001-90
+Cliente: Empresa Teste LTDA
+Código: 002
+CNPJ: 98.765.432/0001-10
 ```
 
-O espaço final é o gatilho da expansão.
+O espaço final é o gatilho da expansão. A busca de cliente aceita nome/código parciais e ignora acentos — veja detalhes em [COMANDOS.md](COMANDOS.md).
 
 ---
 
@@ -45,6 +47,7 @@ script amanda/
 ├── requirements.txt         # dependências Python (compartilhado)
 ├── diagnostico_teclado.py   # diagnóstico do hook de teclado (compartilhado)
 ├── README.md
+├── COMANDOS.md              # lista completa de comandos e como usar cada um
 ├── windows/
 │   ├── install_windows.bat
 │   ├── atualizar_dependencias_windows.bat
@@ -202,13 +205,15 @@ Todos os comandos e dados ficam em `config.json`, compartilhado entre Windows e 
 
 ### Tipos de comando
 
+Este é um resumo da estrutura no `config.json`. Para instruções de uso passo a passo, veja **[COMANDOS.md](COMANDOS.md)**.
+
 **Texto simples** (`type: "text"`) — expande para um texto fixo:
 
 ```json
-{ "command": ";tard", "type": "text", "text": "Boa tarde! Tudo bem?" }
+{ "command": ";tarde", "type": "text", "text": "Boa tarde! Tudo bem?" }
 ```
 
-**Consulta** (`type: "lookup"`) — busca um registro em `data` e preenche um modelo:
+**Consulta** (`type: "lookup"`) — busca um registro em `data` e preenche um modelo. Aceita busca parcial (por nome, chave ou código) e ignora acentos:
 
 ```json
 {
@@ -220,10 +225,10 @@ Todos os comandos e dados ficam em `config.json`, compartilhado entre Windows e 
 ```
 
 ```text
-;cliente bluepex 
+;cliente empresa teste 
 ```
 
-procura `data.clientes.bluepex` e substitui pelo modelo preenchido.
+procura em `data.clientes` por nome, chave ou código e substitui pelo modelo preenchido. Usado tanto por `;cliente` quanto por `;editar-cliente` (mesmo tipo, dois nomes — o segundo é usado quando a intenção é abrir os dados para editar em seguida).
 
 **Criar cliente** (`type: "create_client"`) — cria um registro novo em `data.<source>`:
 
@@ -232,18 +237,18 @@ procura `data.clientes.bluepex` e substitui pelo modelo preenchido.
 ```
 
 ```text
-;novo-cliente Nome do Cliente, Código, CNPJ  
+;novo-cliente Código - Nome do Cliente - CNPJ: 00.000.000/0001-00  
 ```
 
-Os três campos são separados por vírgula. **Finalize com dois espaços seguidos** — o primeiro espaço é digitado normalmente (faz parte da frase), só o segundo confirma a criação. Isso evita que o comando dispare cedo demais, na primeira palavra digitada.
+Campos separados por `-`, com o CNPJ identificado pelo rótulo `CNPJ:`. Aceita colar (Ctrl+C/Ctrl+V) ou digitar — **finalizando com dois espaços seguidos** quando digitado, para não disparar antes de terminar.
 
-**Atualizar cliente** — fluxo de dois comandos, usando `;cliente`/`;att-cliente` (lookup) + `save_client`:
+**Salvar edição de cliente** (`type: "save_client"`) — lê a área de transferência e atualiza um cliente existente:
 
 ```json
 { "command": ";salvar-cliente", "type": "save_client", "source": "clientes" }
 ```
 
-1. `;att-cliente <nome> ` cola o modelo (`Cliente: ... / Código: ... / CNPJ: ...`) no campo onde você está digitando.
+1. `;editar-cliente <nome> ` cola o modelo (`Cliente: ... / Código: ... / CNPJ: ...`) no campo onde você está digitando.
 2. Edite o texto colado diretamente ali (corrija o CNPJ, renomeie o cliente, etc).
 3. Selecione o bloco editado e copie (Ctrl+C).
 4. Digite `;salvar-cliente ` — o programa lê o texto copiado, reconhece os campos `Cliente:`/`Código:`/`CNPJ:` e atualiza o registro original (mesmo se você tiver renomeado o cliente, ele troca a chave em vez de duplicar).
@@ -258,7 +263,21 @@ Os três campos são separados por vírgula. **Finalize com dois espaços seguid
 ;novo-comando gatilho, texto do comando  
 ```
 
-Mesma regra do `;novo-cliente`: separado por vírgula, **finalize com dois espaços seguidos**.
+**Editar comando** (`type: "edit_command"`) — atualiza o texto de um comando de texto já existente:
+
+```json
+{ "command": ";editar-comando", "type": "edit_command" }
+```
+
+```text
+;editar-comando gatilho, novo texto  
+```
+
+Ambos aceitam colar ou digitar, separados por vírgula, **finalizando com dois espaços seguidos** quando digitado.
+
+### Ctrl+V dentro de um comando
+
+Quando você usa Ctrl+V para colar dentro de um comando em andamento (ex.: `;novo-cliente ` + Ctrl+V), o programa detecta o atalho e busca o conteúdo real da área de transferência naquele instante — necessário porque o texto colado não gera eventos de tecla individuais para o hook global capturar. Veja detalhes em [COMANDOS.md](COMANDOS.md).
 
 ### Dados (`data`)
 
@@ -266,10 +285,10 @@ Mesma regra do `;novo-cliente`: separado por vírgula, **finalize com dois espa�
 {
   "data": {
     "clientes": {
-      "bluepex": {
-        "nome": "BluePex",
-        "codigo": "001",
-        "cnpj": "12.345.678/0001-90"
+      "empresa teste": {
+        "nome": "Empresa Teste LTDA",
+        "codigo": "002",
+        "cnpj": "98.765.432/0001-10"
       }
     }
   }
