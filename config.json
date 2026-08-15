@@ -1,0 +1,70 @@
+{
+  "settings": {
+    "trigger": "space",
+    "command_prefix": ";",
+    "case_sensitive": false,
+    "max_command_length": 250,
+    "paste_mode": "clipboard",
+    "restore_clipboard": false,
+    "reload_config_automatically": true,
+    "debug": true
+  },
+  "commands": [
+    {
+      "command": ";novo-cliente",
+      "type": "create_client",
+      "source": "clientes"
+    },
+    {
+      "command": ";editar-cliente",
+      "type": "lookup",
+      "source": "clientes",
+      "template": "Cliente: {{nome}}\nCódigo: {{codigo}}\nCNPJ: {{cnpj}}"
+    },
+    {
+      "command": ";salvar-cliente",
+      "type": "save_client",
+      "source": "clientes"
+    },
+    {
+      "command": ";cliente",
+      "type": "lookup",
+      "source": "clientes",
+      "template": "Cliente: {{nome}}\nCódigo: {{codigo}}\nCNPJ: {{cnpj}}"
+    },
+
+    {
+      "command": ";novo-comando",
+      "type": "create_command"
+    },
+    {
+      "command": ";editar-comando",
+      "type": "edit_command"
+    },
+
+    {
+      "command": ";tarde",
+      "type": "text",
+      "text": "Boa tarde! Tudo bem?"
+    },
+    {
+      "command": ";dia",
+      "type": "text",
+      "text": "Bom dia! Tudo bem?"
+    },
+    {
+      "command": ";despedida",
+      "type": "text",
+      "text": "Agradeço seu contato! Ótimo final de semana!\n\nAtenciosamente,\nAmanda"
+    }
+  ],
+  "data": {
+    "clientes": {
+      "empresa teste": {
+        "nome": "Empresa Teste LTDA",
+        "codigo": "002",
+        "cnpj": "98.765.432/0001-10"
+      }
+    }
+  }
+}
