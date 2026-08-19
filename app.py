@@ -167,23 +167,31 @@ def clipboard_parts(expected_count: int):
 
 
 CLIENT_INPUT_PATTERN = re.compile(
-    r"^\s*(?P<codigo>\S+)\s*-\s*(?P<nome>.+?)\s*-\s*CNPJ:\s*(?P<cnpj>.+?)\s*$",
+    r"^\s*(?P<codigo>\S+)\s*-\s*(?P<nome>.+?)(?:\s*-\s*CNPJ:\s*(?P<cnpj>.+?))?\s*$",
     re.IGNORECASE,
 )
 
 
 def parse_client_input(text: str):
     """Formato de cadastro: '<codigo> - <nome> - CNPJ: <cnpj>'.
-    Ex.: '1191-03550 - Drogarias Guarulhos - Loja 05 - CNPJ: 28.024.984/0002-40'."""
+    Ex.: '1191-03550 - Drogarias Guarulhos - Loja 05 - CNPJ: 28.024.984/0002-40'.
+    O CNPJ é opcional: clientes sem CNPJ (ex.: escritórios) usam
+    '<codigo> - <nome>' e ficam com cnpj vazio."""
     match = CLIENT_INPUT_PATTERN.match(text or "")
     if not match:
         return None
     codigo = match.group("codigo").strip()
     nome = match.group("nome").strip()
-    cnpj = match.group("cnpj").strip()
-    if not (codigo and nome and cnpj):
+    cnpj = (match.group("cnpj") or "").strip()
+    if not (codigo and nome):
         return None
     return {"nome": nome, "codigo": codigo, "cnpj": cnpj}
+
+
+def format_client_line(parsed: dict) -> str:
+    cnpj = parsed.get("cnpj")
+    sufixo = f" - CNPJ: {cnpj}" if cnpj else ""
+    return f"{parsed['codigo']} - {parsed['nome']}{sufixo}"
 
 
 def find_client_by_query(source: dict, query: str):
@@ -222,7 +230,6 @@ def parse_client_template(text: str):
     patterns = {
         "nome": r"Cliente:\s*(.+)",
         "codigo": r"C[oó]digo:\s*(.+)",
-        "cnpj": r"CNPJ:\s*(.+)",
     }
     values = {}
     for field, pat in patterns.items():
@@ -230,6 +237,8 @@ def parse_client_template(text: str):
         if not match:
             return None
         values[field] = match.group(1).strip()
+    cnpj_match = re.search(r"CNPJ:\s*(.*)", text, re.IGNORECASE)
+    values["cnpj"] = cnpj_match.group(1).strip() if cnpj_match else ""
     return values
 
 
@@ -292,7 +301,7 @@ def resolve_command(raw: str, double_space: bool = False):
                 source = config.setdefault("data", {}).setdefault(source_name, {})
                 source[normalize(parsed["nome"])] = parsed
                 save_config()
-                return f"Cliente adicionado: {parsed['codigo']} - {parsed['nome']} - CNPJ: {parsed['cnpj']}"
+                return f"Cliente adicionado: {format_client_line(parsed)}"
 
             prefix = command + " "
             if not match_prefix(candidate, prefix):
@@ -313,7 +322,7 @@ def resolve_command(raw: str, double_space: bool = False):
             source = config.setdefault("data", {}).setdefault(source_name, {})
             source[normalize(parsed["nome"])] = parsed
             save_config()
-            return f"Cliente adicionado: {parsed['codigo']} - {parsed['nome']} - CNPJ: {parsed['cnpj']}"
+            return f"Cliente adicionado: {format_client_line(parsed)}"
 
         elif item_type == "create_command":
             if candidate_norm == command_norm:
@@ -424,7 +433,7 @@ def resolve_command(raw: str, double_space: bool = False):
             source[new_key] = parsed
             last_client_key = (source_name, new_key)
             save_config()
-            return f"Cliente atualizado: {parsed['nome']} (Código {parsed['codigo']}, CNPJ {parsed['cnpj']})"
+            return f"Cliente atualizado: {format_client_line(parsed)}"
 
     return None
 
